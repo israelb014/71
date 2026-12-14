@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Tag must match package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  web:
+    name: Web (GitHub Pages)
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  android:
+    name: Android APK
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx vite build --mode app
+      - run: npx cap sync android
+      - name: Build signed release APK (key is in the repo, no secrets)
+        run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Verify signature and collect
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -q 'CN=IB Fix' certs.txt
+          mkdir out && cp "$APK" out/71.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/*, if-no-files-found: error }
+
+  linux:
+    name: Linux AppImage
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx vite build --mode app
+      - run: npx electron-builder --linux --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            release/71.AppImage
+            release/latest-linux.yml
+          if-no-files-found: error
+
+  windows:
+    name: Windows installer
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx vite build --mode app
+      - run: npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            release/71-Setup.exe
+            release/71-Setup.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: [web, android, linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, pattern: '{android,linux,windows}', merge-multiple: true }
+      - run: ls -la artifacts
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          V="${TAG#v}"
+          for f in 71.apk 71-Setup.exe 71.AppImage latest.yml latest-linux.yml; do test -f "artifacts/$f"; done
+          gh release create "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --title "71 גרסה $V" --latest \
+            --notes "71 גרסה $V — יצור זוהר שגדל מנתוני הכושר שלך. דף הורדה: https://israelb014.github.io/71/download/ · בדפדפן: https://israelb014.github.io/71/ · Android: 71.apk · Windows: 71-Setup.exe · Linux: 71.AppImage"

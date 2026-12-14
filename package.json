@@ -1,0 +1,97 @@
+{
+  "name": "seventy-one",
+  "version": "1.0.0",
+  "description": "71 - יצור זוהר שגדל מנתוני הכושר שלך",
+  "author": "IB Fix",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "homepage": "https://israelb014.github.io/71/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/israelb014/71.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && vite build --mode app",
+    "build:web": "vite build",
+    "build:app": "vite build --mode app",
+    "preview": "vite preview --port 4371",
+    "test": "vitest run",
+    "shots": "node scripts/shots.mjs",
+    "dist:linux": "vite build --mode app && electron-builder --linux --publish never"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "electron-updater": "^6.8.11",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@fontsource/heebo": "^5.3.1",
+    "@types/qrcode": "^1.5.6",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.ibfix.seventyone",
+    "productName": "71",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist-app/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "israelb014",
+        "repo": "71",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "71-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "71",
+      "artifactName": "71-Setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "icon": "build/icons",
+      "artifactName": "71.${ext}",
+      "maintainer": "IB Fix <noreply@ibfix.local>",
+      "synopsis": "יצור זוהר שגדל מנתוני הכושר שלך",
+      "executableName": "seventy-one",
+      "desktop": {
+        "entry": {
+          "Name": "71"
+        }
+      }
+    },
+    "appImage": {
+      "artifactName": "71.AppImage"
+    }
+  }
+}
