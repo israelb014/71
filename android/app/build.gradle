@@ -27,21 +27,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        release {
-            // Signing key lives in the repo on purpose (no CI secrets): every build, local or CI, has the same signature so in-app updates install.
-            storeFile file('../keystore/release.jks')
-            storePassword 'seventyone-71-release'
-            keyAlias 'seventyone'
-            keyPassword 'seventyone-71-release'
-        }
-    }
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
         }
         release {
-            signingConfig signingConfigs.release
+            // Built unsigned. scripts/sign-apk.sh signs it (old key v1/v2 + new key v3 with lineage);
+            // the keys live only in GitHub Secrets and in the owner's offline backup, never in the repo.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

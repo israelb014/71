@@ -12,3 +12,13 @@ android/local.properties
 android/app/src/main/assets/public/
 android/capacitor-cordova-android-plugins/
 *.log
+# Signing keys never go in the repo (they live in GitHub Secrets + the owner's offline backup)
+*.jks
+*.keystore
+*.p12
+keystore.b64
+*.lineage
+.env
+mono_crash.*
+__pycache__/
+*.pyc
